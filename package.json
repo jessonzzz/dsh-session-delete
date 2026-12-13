@@ -1,0 +1,43 @@
+{
+  "name": "dsh-session-delete",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Adds a Delete action to the Harness session list that permanently removes a session and its stored data after confirmation.",
+  "author": "jessonzzz",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jessonzzz/dsh-session-delete.git"
+  },
+  "homepage": "https://github.com/jessonzzz/dsh-session-delete#readme",
+  "bugs": {
+    "url": "https://github.com/jessonzzz/dsh-session-delete/issues"
+  },
+  "keywords": ["deepseek-harness", "dsh", "dsh-plugin", "session", "delete"],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "CHANGELOG.md", "LICENSE"],
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.20.0",
+    "zod": "4.4.3"
+  },
+  "engines": {
+    "dsh": "^0.2.2 || >=0.3.0-rc.1 <0.4.0"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  }
+}
