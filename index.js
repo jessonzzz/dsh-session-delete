@@ -69,10 +69,24 @@ function limitsOf(config) {
 }
 const ENDPOINT = `${NAMESPACE}/delete`;
 
+/** Longest Session id a caller may send; real ids are 36-44 characters. */
+const MAX_SESSION_ID = 256;
+/** Kind of id shown in errors, logs, and toasts. */
+const previewId = (value) => {
+	const text = String(value);
+	return text.length > 80 ? `${text.slice(0, 79)}\u2026` : text;
+};
+const INVALID_REQUEST_MESSAGE =
+	"invalid request: sessionId must be a 1-256 character string and stopActivity a boolean";
+
 /** Wire schema of one delete request. */
 const requestSchema = () =>
 	z.object({
-		sessionId: z.string().min(1).describe("Exact Session id, as listed in the sidebar."),
+		sessionId: z
+			.string()
+			.min(1)
+			.max(MAX_SESSION_ID)
+			.describe("Exact Session id, as listed in the sidebar."),
 		stopActivity: z.boolean().optional().describe("Stop running work instead of refusing; omission defaults to true.")
 	});
 
@@ -108,7 +122,11 @@ const requestCodec = () =>
 		{
 			type: "object",
 			properties: {
-				sessionId: { type: "string", description: "Exact Session id, as listed in the sidebar." },
+				sessionId: {
+					type: "string",
+					maxLength: MAX_SESSION_ID,
+					description: "Exact Session id, as listed in the sidebar."
+				},
 				stopActivity: { type: "boolean", description: "Stop running work instead of refusing; omission defaults to true." }
 			},
 			required: ["sessionId"],
@@ -272,7 +290,7 @@ async function deleteOne(ctx, sessionId, stopActivity, signal, settings) {
 	// Ids become path segments for the stored log and its cache entry; refuse
 	// anything that could escape the session tree instead of joining it.
 	if (typeof sessionId !== "string" || sessionId === "" || sessionId === "." || sessionId === ".." || /[\\/]/.test(sessionId)) {
-		result.message = `invalid session id ${JSON.stringify(sessionId)}`;
+		result.message = `invalid session id ${JSON.stringify(previewId(sessionId))}`;
 		return result;
 	}
 
@@ -313,7 +331,7 @@ async function deleteOne(ctx, sessionId, stopActivity, signal, settings) {
 		registry !== undefined &&
 		(registry.archivedSessionIds.includes(sessionId) || registry.pinnedSessionIds.includes(sessionId));
 	if (live === undefined && stored === undefined && owners.length === 0 && !inGlobalSet) {
-		result.message = `session ${JSON.stringify(sessionId)} was not found`;
+		result.message = `session ${JSON.stringify(previewId(sessionId))} was not found`;
 		return result;
 	}
 
@@ -326,7 +344,7 @@ async function deleteOne(ctx, sessionId, stopActivity, signal, settings) {
 			result.stopped = stopActivity;
 		} catch (error) {
 			if (stopActivity === false) {
-				result.message = `session ${JSON.stringify(sessionId)} has running work; stop it first`;
+				result.message = `session ${JSON.stringify(previewId(sessionId))} has running work; stop it first`;
 				return result;
 			}
 			// Already-archived resolves without writing; an unknown session was
@@ -421,7 +439,7 @@ async function deleteOne(ctx, sessionId, stopActivity, signal, settings) {
 	if (encoded === "") {
 		// An empty segment would make every <root>/<slug> resolve to the slug
 		// itself; refuse rather than remove a whole project directory.
-		result.message = `invalid session id ${JSON.stringify(sessionId)}`;
+		result.message = `invalid session id ${JSON.stringify(previewId(sessionId))}`;
 		return result;
 	}
 	const remaining = [];
@@ -652,6 +670,29 @@ async function collectSubagentFamily(ctx, rootId) {
 
 /** Delete one Session and, with it, every subagent Session it spawned. */
 async function deleteSession(ctx, request, signal, settings) {
+	// The wire schema enforces this shape, but the service is also reachable
+	// in-process, where a non-boolean stopActivity ("false", 0) would otherwise
+	// read as "stop and delete" (fail-open). Reject it here instead, and never
+	// echo an unbounded id back to the caller.
+	const validRequest =
+		request !== null &&
+		typeof request === "object" &&
+		typeof request.sessionId === "string" &&
+		request.sessionId.length > 0 &&
+		request.sessionId.length <= MAX_SESSION_ID &&
+		(request.stopActivity === undefined || typeof request.stopActivity === "boolean");
+	if (!validRequest) {
+		return {
+			ok: false,
+			sessionId: typeof request?.sessionId === "string" ? previewId(request.sessionId) : "",
+			stopped: false,
+			filesRemoved: true,
+			filesRemaining: [],
+			memoryResident: false,
+			subagentsRemoved: 0,
+			message: INVALID_REQUEST_MESSAGE
+		};
+	}
 	const stopActivity = request.stopActivity !== false;
 	// `stopActivity: false` refuses instead of stopping, and the refusal must
 	// happen before anything is touched: a subagent child is not running, so
@@ -676,13 +717,13 @@ async function deleteSession(ctx, request, signal, settings) {
 		} catch {
 			live = false;
 		}
-		if (live) return refuse(`session ${JSON.stringify(request.sessionId)} is live; stop it first`);
+		if (live) return refuse(`session ${JSON.stringify(previewId(request.sessionId))} is live; stop it first`);
 		const registry = ctx.get("workspaceRegistry");
 		if (registry !== undefined) {
 			try {
 				await registry.archiveSession(request.sessionId, { stopActivity: false });
 			} catch (error) {
-				return refuse(`session ${JSON.stringify(request.sessionId)} has running work; stop it first`);
+				return refuse(`session ${JSON.stringify(previewId(request.sessionId))} has running work; stop it first`);
 			}
 		}
 	}

@@ -190,9 +190,14 @@ window.__ModuleLoader__.load({
 
 		//#region wire codecs (mirroring the Host half)
 		const PACKAGE_NAME = "dsh-session-delete";
+		const MAX_SESSION_ID = 256;
 		function requestSchema() {
 			return zod.z.strictObject({
-				sessionId: zod.z.string().min(1).describe("Exact Session id, as listed in the sidebar."),
+				sessionId: zod.z
+					.string()
+					.min(1)
+					.max(MAX_SESSION_ID)
+					.describe("Exact Session id, as listed in the sidebar."),
 				stopActivity: zod.z
 					.boolean()
 					.optional()
@@ -220,7 +225,11 @@ window.__ModuleLoader__.load({
 				jsonSchema: {
 					type: "object",
 					properties: {
-						sessionId: { type: "string", description: "Exact Session id, as listed in the sidebar." },
+						sessionId: {
+							type: "string",
+							maxLength: MAX_SESSION_ID,
+							description: "Exact Session id, as listed in the sidebar."
+						},
 						stopActivity: {
 							type: "boolean",
 							description: "Stop running work instead of refusing; omission defaults to true."

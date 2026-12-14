@@ -1,6 +1,12 @@
-﻿# 更新日志
+# 更新日志
 
 本文件记录 `dsh-session-delete` 的发布版本。安装时用 `github:jessonzzz/dsh-session-delete#<tag>` 固定版本。
+
+## v1.0.1
+
+- 修复：`stopActivity` 传入非布尔值（如字符串 `"false"`）时按 `true` 处理，可能误停运行中的会话；现在非布尔值请求直接拒绝
+- 修复：`sessionId` 无长度上限，超长 id 会被原文回显；现在 wire 层与服务层均限制为 256 字符，错误信息中的 id 截断到 80 字符
+- 修复：以空请求调用服务时抛出 `TypeError`，改为返回明确的失败结果
 
 ## v1.0.0
 
