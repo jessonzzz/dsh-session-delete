@@ -7,11 +7,8 @@
 在 **设置 → 插件 → 添加插件** 中选 Git 仓库安装：
 
 ```
-github:jessonzzz/dsh-session-delete          # 最新
-github:jessonzzz/dsh-session-delete#v1.0.0   # 固定版本
+github:jessonzzz/dsh-session-delete
 ```
-
-从 GitHub 安装会自动装好依赖；本地目录安装需先在目录内 `pnpm install`。
 
 ## 使用
 
@@ -51,7 +48,7 @@ github:jessonzzz/dsh-session-delete#v1.0.0   # 固定版本
 
 | 插件版本 | 需要 DSH |
 |---|---|
-| 1.0.x | 0.2.2 及以上（已在 0.3.0-rc.1 验证） |
+| 1.0.x | 0.2.2 及以上（已在 0.3.0-rc.2 验证） |
 
 - **不可恢复**；重要内容建议先用「导出会话日志」备份。
 - 删除父会话会连带删除其**子代理会话**（含多级派生）；fork 出的会话是独立对话，不受影响。
