@@ -1,9 +1,9 @@
 {
   "name": "dsh-session-delete",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Adds a Delete action to the Harness session list that permanently removes a session and its stored data after confirmation.",
+  "description": "Adds a recycle bin to the Harness session list: deleted sessions are kept recoverable for 7 days, then purged automatically.",
   "author": "jessonzzz",
   "license": "MIT",
   "repository": {
